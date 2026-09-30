@@ -74,9 +74,9 @@ Native Neovim 0.12 `vim.lsp.inline_completion` driven by `copilot-language-serve
 
 gitsigns (`]h`/`[h`, `<leader>hs` stage, `<leader>hr` reset, `<leader>hb` blame line), diffview (`<leader>gd`, `<leader>gh` file history), lazygit via snacks.
 
-## LSP keymaps (on LspAttach)
+## Keymaps
 
-`gd` definition, `gr` references (picker), `gI` implementation, `gy` type def, `K` hover, `<leader>ca` code action, `<leader>cr` rename, `<leader>cf` format, `[d`/`]d` diagnostics (0.12 defaults kept where they exist: `grn`, `gra`, `grr`, etc.).
+The full keymap set is defined in the Neovim Keymap Reference doc (https://claude.ai/code/artifact/54a76e9a-393f-4e29-a7f6-780653628777), which is the source of truth for implementation. Notable choices: leader-prefix groups f/s/c/g/h/a/b/w/x/u/q; LSP maps set on LspAttach (`gd`, `gr` nowait, `gI`, `gy`, `K`, `<leader>c*`) with 0.12's `gr*` defaults removed; blink.cmp `<CR>` accepts; `<C-s>` saves, so insert-mode signature help moves to `<C-k>`.
 
 ## External dependencies
 
