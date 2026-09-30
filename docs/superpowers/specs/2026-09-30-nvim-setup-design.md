@@ -32,6 +32,7 @@ lua/plugins/format-lint.lua conform.nvim, nvim-lint
 lua/plugins/git.lua         gitsigns, diffview
 lua/plugins/lang-rust.lua   rustaceanvim
 lua/plugins/lang-csharp.lua roslyn.nvim
+lua/plugins/ai.lua          claudecode.nvim
 lsp/<server>.lua            per-server overrides via native vim.lsp.config
 lazy-lock.json              committed plugin lockfile
 ```
@@ -52,6 +53,14 @@ Each plugin file owns one concern; cross-file coupling is limited to blink.cmp c
 - kanagawa (wave), lualine, which-key.
 - snacks.nvim: picker (`<leader>ff` files, `<leader>/` grep, `<leader>fb` buffers, `<leader>fr` recent, `<leader>sd` diagnostics, `<leader>ss` symbols), explorer (`<leader>e`), notifier, indent, lazygit (`<leader>gg`), dashboard.
 - mini.ai, mini.surround (`gs` prefix), mini.pairs, flash (`s`/`S`).
+
+## Claude Code integration
+
+claudecode.nvim (`coder/claudecode.nvim`) — speaks the same IDE protocol as the official VS Code/JetBrains extensions, so `claude` (present at `~/.local/bin/claude`) running in a snacks terminal split sees the current file/selection and proposes edits as native Neovim diffs. Uses the existing Claude Code plan; no API key.
+
+Keymaps (`<leader>a` group "AI"): `<leader>ac` toggle Claude, `<leader>af` focus, `<leader>ar` resume, `<leader>ab` add current buffer, `<leader>as` send selection (visual) / add file (explorer), `<leader>aa` accept diff, `<leader>ad` deny diff.
+
+Not inline completion; ghost-text completion remains out of scope (can be added later as its own plugin file).
 
 ## Git
 
@@ -82,9 +91,10 @@ gitsigns (`]h`/`[h`, `<leader>hs` stage, `<leader>hr` reset, `<leader>hb` blame 
 1. `nvim --headless "+Lazy! sync" +qa` exits 0.
 2. Headless wait for mason-tool-installer completion; list installed packages.
 3. `:checkhealth` for lazy, mason, vim.lsp, nvim-treesitter, snacks — capture output.
-4. For each sample file (ts, py, go, lua, c, sh, yaml, Dockerfile, tf, rs): headless open, wait, assert expected client attached and treesitter active; run format and check file changed for a deliberately misformatted input.
-5. Report pass/fail per language, honestly.
+4. claudecode.nvim loads, `:ClaudeCode` command exists, and its WebSocket server starts (`:ClaudeCodeStatus`).
+5. For each sample file (ts, py, go, lua, c, sh, yaml, Dockerfile, tf, rs): headless open, wait, assert expected client attached and treesitter active; run format and check file changed for a deliberately misformatted input.
+6. Report pass/fail per language, honestly.
 
 ## Out of scope (YAGNI)
 
-DAP/debugger, test runner, bufferline, file-tree sidebar, AI completion, sessions. Can be added later as separate plugin files.
+DAP/debugger, test runner, bufferline, file-tree sidebar, inline AI ghost-text completion, sessions. Can be added later as separate plugin files.
