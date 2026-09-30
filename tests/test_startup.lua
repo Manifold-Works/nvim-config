@@ -34,6 +34,13 @@ T.run("startup", function()
     return true
   end, { path = T.fixtures, type = "file", limit = math.huge })
   T.ok(#fixtures >= 7, "found fixtures")
-  r = start(fixtures, { PATH = "/nonexistent" })
-  T.ok(clean(r), "empty-PATH start with all fixtures is clean: " .. r.stderr)
+  -- Base system tools only (lazy.nvim and blink's binary check use them); every language
+  -- toolchain and dev tool (go, node, tree-sitter, dotnet, cargo, terraform, ...) is absent.
+  local bin = vim.fn.tempname()
+  vim.fn.mkdir(bin, "p")
+  for _, tool in ipairs({ "git", "curl", "sha256sum", "tar", "gzip" }) do
+    vim.uv.fs_symlink(vim.fn.exepath(tool), bin .. "/" .. tool)
+  end
+  r = start(fixtures, { PATH = bin })
+  T.ok(clean(r), "base-tools-only PATH start with all fixtures is clean: " .. r.stderr)
 end)
