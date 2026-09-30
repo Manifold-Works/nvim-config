@@ -32,7 +32,7 @@ lua/plugins/format-lint.lua conform.nvim, nvim-lint
 lua/plugins/git.lua         gitsigns, diffview
 lua/plugins/lang-rust.lua   rustaceanvim
 lua/plugins/lang-csharp.lua roslyn.nvim
-lua/plugins/ai.lua          claudecode.nvim
+lua/plugins/ai.lua          claudecode.nvim, Copilot inline completion
 lsp/<server>.lua            per-server overrides via native vim.lsp.config
 lazy-lock.json              committed plugin lockfile
 ```
@@ -60,7 +60,15 @@ claudecode.nvim (`coder/claudecode.nvim`) — speaks the same IDE protocol as th
 
 Keymaps (`<leader>a` group "AI"): `<leader>ac` toggle Claude, `<leader>af` focus, `<leader>ar` resume, `<leader>ab` add current buffer, `<leader>as` send selection (visual) / add file (explorer), `<leader>aa` accept diff, `<leader>ad` deny diff.
 
-Not inline completion; ghost-text completion remains out of scope (can be added later as its own plugin file).
+## Copilot inline completion
+
+Native Neovim 0.12 `vim.lsp.inline_completion` driven by `copilot-language-server` (installed by mason, default config from nvim-lspconfig's `copilot`). No copilot.lua/copilot.vim plugin. Requires a GitHub Copilot account (free tier works) and node (present).
+
+- Sign in once with `:LspCopilotSignIn` (device-code flow in browser).
+- Ghost text enabled on LspAttach for the copilot client.
+- `<Tab>` in insert mode: accept Copilot suggestion if one is visible, else blink.cmp snippet-forward, else literal Tab (wired as the first entry in blink's `<Tab>` keymap so the two never fight).
+- `<M-]>` / `<M-[>` cycle suggestions; `<leader>ai` toggle inline completion globally.
+- Copilot is not added as a blink.cmp source — ghost text only, completion menu stays LSP/snippets/path/buffer.
 
 ## Git
 
@@ -78,6 +86,7 @@ gitsigns (`]h`/`[h`, `<leader>hs` stage, `<leader>hr` reset, `<leader>hb` blame 
 | tree-sitter CLI | missing | `npm i -g tree-sitter-cli` (Claude can run) |
 | lazygit | missing | `sudo pacman -S lazygit` (owner runs) |
 | .NET SDK | **missing** | `sudo pacman -S dotnet-sdk` (owner runs); until then C# LSP/csharpier stay inactive and are excluded from verification |
+| GitHub Copilot account | unknown | owner signs in via `:LspCopilotSignIn`; excluded from automated verification (needs interactive auth) |
 | cargo/rustup | missing | rust-analyzer via mason works standalone; rustfmt needs rustup toolchain — Rust formatting excluded from verification until installed |
 
 ## Error handling
@@ -91,10 +100,11 @@ gitsigns (`]h`/`[h`, `<leader>hs` stage, `<leader>hr` reset, `<leader>hb` blame 
 1. `nvim --headless "+Lazy! sync" +qa` exits 0.
 2. Headless wait for mason-tool-installer completion; list installed packages.
 3. `:checkhealth` for lazy, mason, vim.lsp, nvim-treesitter, snacks — capture output.
-4. claudecode.nvim loads, `:ClaudeCode` command exists, and its WebSocket server starts (`:ClaudeCodeStatus`).
-5. For each sample file (ts, py, go, lua, c, sh, yaml, Dockerfile, tf, rs): headless open, wait, assert expected client attached and treesitter active; run format and check file changed for a deliberately misformatted input.
-6. Report pass/fail per language, honestly.
+4. copilot-language-server installed and `copilot` client attaches to a buffer (suggestions themselves need sign-in, verified manually by owner).
+5. claudecode.nvim loads, `:ClaudeCode` command exists, and its WebSocket server starts (`:ClaudeCodeStatus`).
+6. For each sample file (ts, py, go, lua, c, sh, yaml, Dockerfile, tf, rs): headless open, wait, assert expected client attached and treesitter active; run format and check file changed for a deliberately misformatted input.
+7. Report pass/fail per language, honestly.
 
 ## Out of scope (YAGNI)
 
-DAP/debugger, test runner, bufferline, file-tree sidebar, inline AI ghost-text completion, sessions. Can be added later as separate plugin files.
+DAP/debugger, test runner, bufferline, file-tree sidebar, AI chat panels other than Claude Code, sessions. Can be added later as separate plugin files.
