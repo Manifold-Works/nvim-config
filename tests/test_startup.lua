@@ -3,12 +3,21 @@ local T = dofile(vim.fn.stdpath("config") .. "/tests/helpers.lua")
 -- Start a separate nvim, open files, give LSP/treesitter a moment, quit. Anything error-shaped on
 -- stderr (Vim "E123:" errors, Lua "Error" tracebacks) fails the test.
 local function start(files, env)
-  -- UIEnter: headless nvim never gets one, and lazy only fires VeryLazy after it
-  local args = { vim.v.progpath, "--headless", "-c", "doautocmd UIEnter" }
-  for _, f in ipairs(files) do
-    vim.list_extend(args, { "-c", "edit " .. vim.fn.fnameescape(f) })
-  end
-  vim.list_extend(args, { "-c", "sleep 3", "-c", "qa!" })
+  -- UIEnter: headless nvim never gets one, and lazy only fires VeryLazy after it.
+  -- Files go on the arglist (nvim allows at most 10 -c) and each is visited so FileType fires.
+  local args = {
+    vim.v.progpath,
+    "--headless",
+    "-c",
+    "doautocmd UIEnter",
+    "-c",
+    "lua for i = 1, vim.fn.argc() do vim.cmd('argument ' .. i) end",
+    "-c",
+    "sleep 3",
+    "-c",
+    "qa!",
+  }
+  vim.list_extend(args, files)
   return vim.system(args, { env = env, text = true }):wait(180000)
 end
 

@@ -1,0 +1,4 @@
+public class Sample
+{
+    public static void Main() { System.Console.WriteLine("hello"); }
+}
