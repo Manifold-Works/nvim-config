@@ -30,7 +30,9 @@ opt.completeopt = "menu,menuone,noselect"
 opt.inccommand = "split"
 opt.list = true
 opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
-opt.fillchars = { eob = " " }
+opt.fillchars = { eob = " ", fold = " ", foldsep = " " }
+opt.foldlevel = 99 -- folds exist (treesitter.lua) but start open
+opt.foldtext = "" -- show the folded line itself, highlighted
 opt.winborder = "rounded"
 opt.conceallevel = 2
 opt.virtualedit = "block"

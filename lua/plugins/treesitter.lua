@@ -32,12 +32,20 @@ return {
             return
           end
           vim.treesitter.start(ev.buf, lang)
+          vim.wo[0][0].foldmethod = "expr"
+          vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
           if vim.treesitter.query.get(lang, "indents") then
             vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
           end
         end,
       })
     end,
+  },
+  {
+    -- pins the enclosing function/class signature at the top while scrolling through it
+    "nvim-treesitter/nvim-treesitter-context",
+    event = "VeryLazy",
+    opts = { mode = "cursor", max_lines = 3 },
   },
   {
     "nvim-treesitter/nvim-treesitter-textobjects",

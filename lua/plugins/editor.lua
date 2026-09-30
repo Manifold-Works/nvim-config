@@ -3,7 +3,15 @@ return {
     "nvim-mini/mini.nvim",
     version = false,
     event = "VeryLazy",
+    init = function()
+      -- plugins that ask for nvim-web-devicons (lualine, ...) get mini.icons instead
+      package.preload["nvim-web-devicons"] = function()
+        require("mini.icons").mock_nvim_web_devicons()
+        return package.loaded["nvim-web-devicons"]
+      end
+    end,
     config = function()
+      require("mini.icons").setup()
       local ai = require("mini.ai")
       local ts = ai.gen_spec.treesitter
       ai.setup({
@@ -31,6 +39,15 @@ return {
       })
       require("mini.pairs").setup()
     end,
+  },
+  {
+    "folke/todo-comments.nvim",
+    event = "VeryLazy",
+    opts = {},
+    -- stylua: ignore
+    keys = {
+      { "<leader>st", function() Snacks.picker.todo_comments() end, desc = "Todo comments" },
+    },
   },
   {
     "folke/flash.nvim",
