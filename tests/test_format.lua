@@ -70,6 +70,46 @@ T.run("format-lint", function()
     T.ok(vim.api.nvim_buf_is_valid(rs), "buffer intact")
   end
 
+  -- Review fix: a missing formatter must not fall back to an attached LSP that needs the same tool
+  -- (rust-analyzer shells out to rustfmt, terraformls to terraform) and toast an error on every save.
+  local function save_notifications(file, client, tool)
+    vim.cmd.edit(T.fixtures .. "/" .. file)
+    local b = vim.api.nvim_get_current_buf()
+    T.wait(60000, function()
+      return #vim.lsp.get_clients({ bufnr = b, name = client }) > 0
+    end)
+    local seen, orig = {}, vim.notify
+    vim.notify = function(msg)
+      table.insert(seen, tostring(msg))
+    end
+    vim.cmd.write()
+    vim.wait(2000)
+    vim.notify = orig
+    return vim.tbl_filter(function(m)
+      return m:find(tool, 1, true) or m:find("RPC%[Error%]")
+    end, seen)
+  end
+  if vim.fn.executable("rustfmt") == 0 then
+    T.eq(save_notifications("lang/rust/src/main.rs", "rust-analyzer", "rustfmt"), {}, "rust save without rustfmt is quiet")
+  end
+  if vim.fn.executable("terraform") == 0 then
+    T.eq(save_notifications("lang/main.tf", "terraformls", "Terraform"), {}, "terraform save without terraform is quiet")
+  end
+
+  -- Review fix: a file given on the command line is linted on open (nvim-lint loads on that very read)
+  local r = vim.system({
+    vim.v.progpath,
+    "--headless",
+    "-c",
+    "doautocmd UIEnter",
+    "-c",
+    "lua local ns = require('lint').get_namespace('hadolint'); vim.wait(15000, function() return #vim.diagnostic.get(0, { namespace = ns }) > 0 end, 100); io.stdout:write(#vim.diagnostic.get(0, { namespace = ns }))",
+    "-c",
+    "qa!",
+    T.fixtures .. "/lang/Dockerfile",
+  }, { text = true }):wait(60000)
+  T.ok((tonumber(r.stdout) or 0) > 0, "hadolint runs on a Dockerfile opened from the command line (" .. r.stdout .. ")")
+
   -- linters: hadolint (nvim-lint), actionlint (nvim-lint, workflow files only), shellcheck (via bashls)
   local lint = require("lint")
   vim.cmd.edit(T.fixtures .. "/lang/Dockerfile")

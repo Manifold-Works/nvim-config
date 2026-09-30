@@ -14,6 +14,9 @@ local function start(files, env)
     "lua for i = 1, vim.fn.argc() do vim.cmd('argument ' .. i) end",
     "-c",
     "sleep 3",
+    -- snacks.notifier swallows vim.notify, so surface its warnings/errors on stderr
+    "-c",
+    "lua for _, n in ipairs(Snacks.notifier.get_history()) do if n.level == 'warn' or n.level == 'error' then io.stderr:write('NOTIFY ' .. n.level .. ': ' .. n.msg .. '\\n') end end",
     "-c",
     "qa!",
   }
@@ -21,8 +24,10 @@ local function start(files, env)
   return vim.system(args, { env = env, text = true }):wait(180000)
 end
 
+-- The one expected warning: tree-sitter-cli is an owner-installed system package.
 local function clean(r)
-  return r.code == 0 and not r.stderr:find("E%d+:") and not r.stderr:find("Error")
+  local err = r.stderr:gsub("NOTIFY warn: tree%-sitter CLI not found[^\n]*\n?", "")
+  return r.code == 0 and not err:find("E%d+:") and not err:find("Error") and not err:find("NOTIFY")
 end
 
 T.run("startup", function()
@@ -38,7 +43,7 @@ T.run("startup", function()
   -- toolchain and dev tool (go, node, tree-sitter, dotnet, cargo, terraform, ...) is absent.
   local bin = vim.fn.tempname()
   vim.fn.mkdir(bin, "p")
-  for _, tool in ipairs({ "git", "curl", "sha256sum", "tar", "gzip" }) do
+  for _, tool in ipairs({ "git", "curl", "sha256sum", "tar", "gzip", "sh", "bash", "env" }) do
     vim.uv.fs_symlink(vim.fn.exepath(tool), bin .. "/" .. tool)
   end
   r = start(fixtures, { PATH = bin })

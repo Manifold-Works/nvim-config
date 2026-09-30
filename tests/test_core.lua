@@ -47,6 +47,17 @@ T.run("core", function()
     { "n", "<leader>?" },
   })
 
+  -- Review fix: terminal <C-hjkl> navigate splits but pass through inside floating terminals (lazygit)
+  local nav = vim.fn.maparg("<C-h>", "t", false, true)
+  T.eq(nav.expr, 1, "terminal <C-h> is an expr map")
+  if nav.callback then
+    T.eq(nav.callback(), "<cmd>wincmd h<cr>", "terminal <C-h> navigates in a split")
+    local float = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true,
+      { relative = "editor", row = 1, col = 1, width = 10, height = 3 })
+    T.eq(nav.callback(), "<C-h>", "terminal <C-h> passes through in a float")
+    vim.api.nvim_win_close(float, true)
+  end
+
   -- 0.12's global gr* LSP defaults are removed so `gr` (references) fires instantly.
   for _, lhs in ipairs({ "grn", "grr", "gri", "grt", "grx", "gra" }) do
     T.eq(vim.fn.maparg(lhs, "n"), "", lhs .. " removed")

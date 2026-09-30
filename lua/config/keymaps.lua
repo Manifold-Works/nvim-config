@@ -19,8 +19,12 @@ map("n", "gco", "o<esc>Vcx<esc><cmd>normal gcc<cr>fxa<bs>", { desc = "Add commen
 map("n", "gcO", "O<esc>Vcx<esc><cmd>normal gcc<cr>fxa<bs>", { desc = "Add comment above" })
 
 for _, dir in ipairs({ "h", "j", "k", "l" }) do
-  map("n", "<C-" .. dir .. ">", "<C-w>" .. dir, { desc = "Go to window " .. dir })
-  map("t", "<C-" .. dir .. ">", "<cmd>wincmd " .. dir .. "<cr>", { desc = "Go to window " .. dir })
+  local key = "<C-" .. dir .. ">"
+  map("n", key, "<C-w>" .. dir, { desc = "Go to window " .. dir })
+  -- floating terminals (lazygit, the snacks terminal) keep the key for the program running in them
+  map("t", key, function()
+    return vim.api.nvim_win_get_config(0).relative ~= "" and key or "<cmd>wincmd " .. dir .. "<cr>"
+  end, { expr = true, desc = "Go to window " .. dir })
 end
 map("n", "<C-Up>", "<cmd>resize +2<cr>", { desc = "Increase height" })
 map("n", "<C-Down>", "<cmd>resize -2<cr>", { desc = "Decrease height" })

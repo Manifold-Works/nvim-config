@@ -6,6 +6,8 @@ return {
     init = function()
       vim.g.rustaceanvim = {
         server = {
+          -- without cargo (rustup not installed yet) every Rust file would toast "Failed to load workspaces"
+          status_notify_level = vim.fn.executable("cargo") == 1 and "error" or false,
           on_attach = function(_, buf)
             local function map(lhs, args, desc)
               vim.keymap.set("n", lhs, function()

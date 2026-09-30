@@ -55,8 +55,8 @@ return {
       { "<C-/>", function() Snacks.terminal() end, mode = { "n", "t" }, desc = "Toggle terminal" },
       { "<C-_>", function() Snacks.terminal() end, mode = { "n", "t" }, desc = "which_key_ignore" },
       -- references to the word under the cursor
-      { "]]", function() Snacks.words.jump(vim.v.count1) end, mode = { "n", "t" }, desc = "Next reference" },
-      { "[[", function() Snacks.words.jump(-vim.v.count1) end, mode = { "n", "t" }, desc = "Previous reference" },
+      { "]]", function() Snacks.words.jump(vim.v.count1) end, desc = "Next reference" },
+      { "[[", function() Snacks.words.jump(-vim.v.count1) end, desc = "Previous reference" },
     },
     init = function()
       vim.api.nvim_create_autocmd("User", {

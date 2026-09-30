@@ -6,6 +6,13 @@ local servers = {
   "copilot",
 }
 
+-- These servers are npm packages that mason runs through node (nvm-managed here). Without node on
+-- PATH each would crash with exit 127 and toast a warning per buffer, so leave them off.
+local needs_node = {
+  vtsls = true, eslint = true, basedpyright = true, bashls = true, yamlls = true, jsonls = true,
+  dockerls = true, docker_compose_language_service = true, copilot = true,
+}
+
 -- Formatters, linters and plugin-managed servers (mason package names).
 local tools = {
   "prettierd", "goimports", "gofumpt", "stylua", "clang-format", "shfmt", "shellcheck",
@@ -77,7 +84,10 @@ return {
         group = vim.api.nvim_create_augroup("lsp_attach", { clear = true }),
         callback = on_attach,
       })
-      vim.lsp.enable(servers)
+      local has_node = vim.fn.executable("node") == 1
+      vim.lsp.enable(vim.tbl_filter(function(name)
+        return has_node or not needs_node[name]
+      end, servers))
     end,
   },
   { "b0o/SchemaStore.nvim", lazy = true },

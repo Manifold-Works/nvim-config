@@ -64,10 +64,11 @@ return {
         cpp = { "clang-format" },
         sh = { "shfmt" },
         bash = { "shfmt" },
-        rust = { "rustfmt" },
+        -- rust-analyzer / terraformls format by shelling out to the same tools, so never fall back to them
+        rust = { "rustfmt", lsp_format = "never" },
         cs = { "csharpier" },
-        terraform = { "terraform_fmt" },
-        ["terraform-vars"] = { "terraform_fmt" },
+        terraform = { "terraform_fmt", lsp_format = "never" },
+        ["terraform-vars"] = { "terraform_fmt", lsp_format = "never" },
       },
       format_on_save = function(buf)
         if vim.g.disable_autoformat or vim.b[buf].disable_autoformat then
@@ -90,7 +91,8 @@ return {
       local function try()
         lint.try_lint(nil, { ignore_errors = true })
       end
-      vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost", "InsertLeave" }, {
+      -- FileType: the BufReadPost that loads this plugin fires before the filetype is detected
+      vim.api.nvim_create_autocmd({ "FileType", "BufReadPost", "BufWritePost", "InsertLeave" }, {
         group = vim.api.nvim_create_augroup("lint", { clear = true }),
         callback = try,
       })

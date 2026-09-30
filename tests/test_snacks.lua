@@ -37,8 +37,8 @@ T.run("snacks", function()
     { "n", "<leader>bo" },
     { { "n", "t" }, "<C-/>" },
     { { "n", "t" }, "<C-_>" },
-    { { "n", "t" }, "]]" },
-    { { "n", "t" }, "[[" },
+    { "n", "]]" },
+    { "n", "[[" },
     { "n", "<leader>ud" },
     { "n", "<leader>uh" },
     { "n", "<leader>uw" },
@@ -51,6 +51,9 @@ T.run("snacks", function()
     { "n", "<leader>uz" },
     { "n", "<leader>wm" },
   })
+
+  -- Review fix: ]] / [[ are normal-mode only, so they can be typed inside terminals (Claude, shells)
+  T.ok(not T.has_map("t", "]]") and not T.has_map("t", "[["), "no terminal-mode ]] / [[")
 
   -- toggles flip the real option
   local before = vim.wo.wrap
