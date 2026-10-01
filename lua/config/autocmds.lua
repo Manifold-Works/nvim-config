@@ -42,6 +42,14 @@ au("BufReadPost", {
   end,
 })
 
+-- Spell check where prose lives, not in code.
+au("FileType", {
+  pattern = { "gitcommit", "markdown", "text" },
+  callback = function()
+    vim.opt_local.spell = true
+  end,
+})
+
 -- Close throwaway windows with q.
 au("FileType", {
   pattern = { "help", "qf", "man", "checkhealth", "notify", "gitsigns-blame" },

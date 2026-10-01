@@ -45,6 +45,10 @@ local function on_attach(ev)
   end, "Organise imports")
   map("n", "<leader>cl", "<cmd>checkhealth vim.lsp<cr>", "LSP status")
   -- stylua: ignore end
+  -- rename an HTML/JSX opening tag and the closing one follows
+  if client:supports_method("textDocument/linkedEditingRange", ev.buf) then
+    vim.lsp.linked_editing_range.enable(true, { client_id = client.id })
+  end
   if client.name == "clangd" then
     map("n", "<leader>ch", "<cmd>LspClangdSwitchSourceHeader<cr>", "Switch source/header")
   end

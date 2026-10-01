@@ -38,6 +38,9 @@ return {
         },
       })
       require("mini.pairs").setup()
+      -- colour swatches for hex codes such as #1F1F28, in any file
+      local hipatterns = require("mini.hipatterns")
+      hipatterns.setup({ highlighters = { hex_color = hipatterns.gen_highlighter.hex_color() } })
     end,
   },
   {
@@ -47,6 +50,26 @@ return {
     -- stylua: ignore
     keys = {
       { "<leader>st", function() Snacks.picker.todo_comments() end, desc = "Todo comments" },
+    },
+  },
+  {
+    -- project-wide search & replace with a live preview
+    "MagicDuck/grug-far.nvim",
+    cmd = "GrugFar",
+    opts = { headerMaxWidth = 80 },
+    keys = {
+      {
+        "<leader>sR",
+        function()
+          local ext = vim.bo.buftype == "" and vim.fn.expand("%:e") or ""
+          require("grug-far").open({
+            transient = true,
+            prefills = { filesFilter = ext ~= "" and "*." .. ext or nil },
+          })
+        end,
+        mode = { "n", "x" },
+        desc = "Search and replace",
+      },
     },
   },
   {

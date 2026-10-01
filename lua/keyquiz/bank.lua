@@ -20,6 +20,10 @@ return {
   q("<leader>xl", "Toggle the location list", "core", "map"),
   q("]q", "Next quickfix item", "core", "builtin"),
   q("<leader>sK", "Start this keymap quiz", "core", "map"),
+  q("<leader>qs", "Restore the session for this directory", "core", "map"),
+  q("<leader>ql", "Restore the last session", "core", "map"),
+  q("<leader>qd", "Don't save this session on exit", "core", "map"),
+  q("<leader>U", "Open the undo tree", "core", "map"),
 
   -- windows
   q("<C-h>", "Move to the window on the left", "windows", "map"),
@@ -63,6 +67,7 @@ return {
   q("<leader>su", "Undo history", "search", "map"),
   q("<leader>sr", "Resume the last picker", "search", "map"),
   q("<leader>st", "List TODO / FIXME comments", "search", "map"),
+  q("<leader>sR", "Search and replace across the project", "search", "map"),
   q("<leader>n", "Notification history", "search", "map"),
 
   -- code / LSP
@@ -161,4 +166,5 @@ return {
   q("<leader>ub", "Toggle dark / light background", "ui", "map"),
   q("<leader>uz", "Toggle zen mode", "ui", "map"),
   q("<leader>un", "Dismiss all notifications", "ui", "map"),
+  q("<leader>um", "Toggle markdown rendering", "ui", "map"),
 }

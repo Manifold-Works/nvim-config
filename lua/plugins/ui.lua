@@ -14,6 +14,21 @@ return {
     opts = { options = { theme = "auto", globalstatus = true } },
   },
   {
+    -- headings, tables, checkboxes and code blocks drawn in markdown buffers
+    "MeanderingProgrammer/render-markdown.nvim",
+    ft = { "markdown" },
+    opts = {},
+    keys = {
+      {
+        "<leader>um",
+        function()
+          require("render-markdown").toggle()
+        end,
+        desc = "Toggle markdown rendering",
+      },
+    },
+  },
+  {
     "folke/which-key.nvim",
     event = "VeryLazy",
     opts = {
@@ -25,7 +40,7 @@ return {
         { "<leader>f", group = "find" },
         { "<leader>g", group = "git" },
         { "<leader>h", group = "hunk" },
-        { "<leader>q", group = "quit" },
+        { "<leader>q", group = "quit/session" },
         { "<leader>s", group = "search" },
         { "<leader>u", group = "ui" },
         { "<leader>w", group = "window" },

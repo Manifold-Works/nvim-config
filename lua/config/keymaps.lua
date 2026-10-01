@@ -63,6 +63,11 @@ map("n", "[e", diag_jump(-1, vim.diagnostic.severity.ERROR), { desc = "Previous 
 map("n", "]w", diag_jump(1, vim.diagnostic.severity.WARN), { desc = "Next warning" })
 map("n", "[w", diag_jump(-1, vim.diagnostic.severity.WARN), { desc = "Previous warning" })
 
+map("n", "<leader>U", function()
+  vim.cmd.packadd("nvim.undotree") -- ships with Neovim 0.12, off by default
+  vim.cmd("Undotree")
+end, { desc = "Undo tree" })
+
 map("n", "<leader>l", "<cmd>Lazy<cr>", { desc = "Lazy" })
 map("n", "<leader>qq", "<cmd>qa<cr>", { desc = "Quit all" })
 
