@@ -161,5 +161,125 @@ T.run("coach flow", function()
   a = solving
   timer.start(a.clock)
 
+  -- hints climb the ladder and send the current code
+  local sol_path = attempt.path(a, "solution")
+  coach.hint()
+  T.wait(2000, function()
+    return #a.meta.hints == 1
+  end)
+  T.ok(vim.startswith(calls[#calls].prompt, "[hint 1]") and not calls[#calls].first, "hint 1 resumes the session")
+  T.ok(calls[#calls].prompt:find("def add(a, b):", 1, true), "hint sees the code")
+  T.ok(table.concat(lines(attempt.path(a, "notes")), "\n"):find("## Hint 1", 1, true), "hint in notes")
+  coach.hint()
+  T.wait(2000, function()
+    return #a.meta.hints == 2
+  end)
+  T.eq(a.meta.hints[2].level, 2, "second hint is level 2")
+
+  -- a failed call costs nothing
+  fail = "rate limited"
+  coach.hint()
+  T.wait(2000, function()
+    return last_note():find("rate limited", 1, true) ~= nil
+  end)
+  T.eq(#a.meta.hints, 2, "failed hint not counted")
+
+  coach.ask("Can the inputs be negative?")
+  T.wait(2000, function()
+    return table.concat(lines(attempt.path(a, "notes")), "\n"):find("Q: Can the inputs be negative?", 1, true) ~= nil
+  end)
+  T.ok(vim.startswith(calls[#calls].prompt, "[ask]"), "ask tag")
+  T.eq(#a.meta.hints, 2, "asking is free")
+
+  -- phase guard
+  coach.menu()
+  T.ok(last_note():find("submit first", 1, true), "the after-submit menu needs a submit")
+
+  -- run uses unsaved edits; only the example tests
+  vim.api.nvim_buf_set_lines(vim.fn.bufadd(sol_path), 0, -1, false, { "def add(a, b):", "    return a + b" })
+  coach.run()
+  T.wait(10000, function()
+    return (a.meta.last_run or ""):find("passed", 1, true) ~= nil
+  end)
+  T.eq(a.meta.last_run, "1/1 passed", "examples pass")
+  local float = vim.api.nvim_get_current_win()
+  T.ok(vim.inspect(vim.api.nvim_win_get_config(float).title):find("Example tests", 1, true), "results float shown")
+  vim.api.nvim_win_close(float, true)
+
+  -- pause toggles
+  coach.pause()
+  T.ok(not timer.running(a.clock), "paused")
+  coach.pause()
+  T.ok(timer.running(a.clock), "resumed")
+
+  -- submit: all tests, score, menu
+  local menu
+  vim.ui.select = function(items, _, _)
+    menu = items
+  end
+  coach.submit()
+  T.wait(10000, function()
+    return a.meta.status == "submitted"
+  end)
+  T.eq(a.meta.tests, { passed = 2, failed = 1, total = 3 }, "hidden tests ran")
+  -- 100 - (5 + 10) hints - round(40/3) + 10 (fast) = 82
+  T.eq(a.meta.score, 82, "score")
+  T.ok(not timer.running(a.clock), "clock stopped")
+  T.ok(coach.winbar():find("submitted", 1, true), "winbar says submitted")
+  T.eq(#menu, 4, "after-submit menu offered")
+  T.ok(table.concat(lines(attempt.path(a, "notes")), "\n"):find("score 82", 1, true), "summary in notes")
+  T.eq(attempt.load(a.dir).meta.score, 82, "score saved")
+  coach.hint()
+  T.ok(last_note():find("already submitted", 1, true), ":Hint after submit points to :CoachImprove")
+
+  -- resubmitting is a revision: score unchanged
+  vim.api.nvim_buf_set_lines(
+    vim.fn.bufadd(sol_path),
+    0,
+    -1,
+    false,
+    { "def add(a, b):", "    return a + b + (1 if a == 10 else 0)" }
+  )
+  coach.submit()
+  T.wait(10000, function()
+    return #a.meta.revisions == 1
+  end)
+  T.eq(
+    { a.meta.revisions[1].tests, a.meta.score },
+    { { passed = 3, failed = 0, total = 3 }, 82 },
+    "revision recorded, score kept"
+  )
+  for _, w in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_config(w).relative ~= "" then
+      pcall(vim.api.nvim_win_close, w, true)
+    end
+  end
+
+  -- interview mode: no runs or pauses before submit; a broken solution costs full correctness
+  coach.new({ lang = "python", interview = true })
+  local iv = coach.current
+  vim.api.nvim_buf_set_lines(vim.fn.bufadd(attempt.path(iv, "problem")), 0, -1, false, { "Add two numbers." })
+  coach.start()
+  T.wait(5000, function()
+    return iv.meta.status == "solving"
+  end)
+  local left = coach.winbar():match("⏳ (%d+:%d+) left")
+  T.ok(
+    left == "20:00" or (left or ""):find("^19:5") ~= nil,
+    "interview countdown from 20 min (easy): " .. tostring(left)
+  )
+  coach.run()
+  T.ok(last_note():find("interview mode", 1, true), "no runs in interview mode")
+  coach.pause()
+  T.ok(last_note():find("no pausing", 1, true), "no pause in interview mode")
+  vim.api.nvim_buf_set_lines(vim.fn.bufadd(attempt.path(iv, "solution")), 0, -1, false, { "def add(a, b) return" })
+  coach.submit()
+  T.wait(10000, function()
+    return iv.meta.status == "submitted"
+  end)
+  T.eq(iv.meta.tests, { passed = 0, failed = 1, total = 1 }, "crash counts as failing")
+  T.eq(iv.meta.score, 100 - 40 + 10, "full correctness penalty")
+  coach.current = a
+
   -- (end of flow sections)
 end)

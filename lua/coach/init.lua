@@ -297,6 +297,171 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
   end,
 })
 
+M.MENU = {
+  { "Hint at improvements", "improve" },
+  { "Show other solutions", "solutions" },
+  { "Full review", "review" },
+  { "Discuss in Claude Code", "discuss" },
+}
+
+--- What Claude sees of the attempt (the solution is saved first).
+local function context(a)
+  local spec = langs.get(a.meta.lang)
+  return {
+    code = ui.read(attempt.path(a, "solution")),
+    file = spec.solution,
+    ft = spec.ft,
+    elapsed = M.elapsed(a),
+    tests = a.meta.last_run,
+  }
+end
+
+local function ask_claude(a, prompt, cb)
+  claude.request({ session_id = a.meta.session_id, prompt = prompt, cwd = a.dir }, function(err, res)
+    if err then
+      return notify(err, vim.log.levels.ERROR)
+    end
+    cb(res.text)
+  end)
+end
+
+function M.hint()
+  local a = need("solving")
+  if not a then
+    return
+  end
+  local level = math.min(#a.meta.hints + 1, #score.HINT_COST)
+  ask_claude(a, prompts.hint(level, context(a)), function(text)
+    table.insert(a.meta.hints, { level = level, at = M.elapsed(a) })
+    save(a)
+    ui.note(a, ("Hint %d · %s"):format(level, timer.format(M.elapsed(a))), text)
+    redraw()
+  end)
+end
+
+function M.ask(question)
+  local a = need("solving", "submitted")
+  if not a then
+    return
+  end
+  local function go(q)
+    ask_claude(a, prompts.ask(q), function(text)
+      ui.note(a, "Q: " .. q, text)
+    end)
+  end
+  if question and vim.trim(question) ~= "" then
+    return go(vim.trim(question))
+  end
+  vim.ui.input({ prompt = "Ask about the problem: " }, function(q)
+    if q and vim.trim(q) ~= "" then
+      go(vim.trim(q))
+    end
+  end)
+end
+
+function M.run()
+  local a = need("solving", "submitted")
+  if not a then
+    return
+  end
+  if a.meta.mode == "interview" and a.meta.status == "solving" then
+    return notify("no test runs before submit in interview mode; :CoachSubmit when ready", vim.log.levels.WARN)
+  end
+  ui.read(attempt.path(a, "solution")) -- saves unsaved edits
+  local mode = a.meta.status == "submitted" and "all" or "visible"
+  runner.run(a.dir, langs.get(a.meta.lang), mode, function(r)
+    a.meta.last_run = runner.report(r)
+    save(a)
+    ui.results(r, mode == "all" and "All tests" or "Example tests")
+  end)
+end
+
+function M.pause()
+  local a = need("solving")
+  if not a then
+    return
+  end
+  if a.meta.mode == "interview" then
+    return notify("no pausing in interview mode", vim.log.levels.WARN)
+  end
+  if timer.running(a.clock) then
+    timer.stop(a.clock)
+    notify("paused; :CoachPause to carry on")
+  else
+    timer.start(a.clock)
+    notify("timer running")
+  end
+  save(a)
+  redraw()
+end
+
+local function score_text(s, a)
+  local target = timer.format(score.target(a.meta.mode, a.meta.difficulty))
+  return table.concat({
+    ("- hints: -%d"):format(s.hints),
+    s.correctness and ("- failed tests: -%d"):format(s.correctness) or "- tests: no runner, not scored",
+    ("- time: %+d (%s %s)"):format(s.time, a.meta.mode == "interview" and "limit" or "target", target),
+  }, "\n")
+end
+
+function M.submit()
+  local a = need("solving", "submitted")
+  if not a then
+    return
+  end
+  ui.read(attempt.path(a, "solution"))
+  local first = a.meta.status == "solving"
+  if first then
+    timer.stop(a.clock)
+  end
+  runner.run(a.dir, langs.get(a.meta.lang), "all", function(r)
+    a.meta.last_run = runner.report(r)
+    -- a runner that ran but produced no results (syntax error, timeout) counts as one failed test
+    local tests = r.runnable
+        and { passed = r.passed, failed = r.total > 0 and r.failed or 1, total = math.max(r.total, 1) }
+      or nil
+    if not first then
+      table.insert(a.meta.revisions, { tests = tests, at = os.date("%Y-%m-%d %H:%M") })
+      save(a)
+      ui.note(a, ("Revision %d"):format(#a.meta.revisions), a.meta.last_run)
+      return ui.results(r, "All tests")
+    end
+    local s = score.compute({
+      mode = a.meta.mode,
+      difficulty = a.meta.difficulty,
+      elapsed = M.elapsed(a),
+      hints = a.meta.hints,
+      tests = tests,
+    })
+    a.meta.status, a.meta.tests, a.meta.score = "submitted", tests, s.total
+    save(a)
+    ui.note(
+      a,
+      ("Submitted · %s · score %d"):format(timer.format(M.elapsed(a)), s.total),
+      score_text(s, a) .. "\n\n" .. a.meta.last_run
+    )
+    redraw()
+    M.menu()
+  end)
+end
+
+function M.menu()
+  local a = need("submitted")
+  if not a then
+    return
+  end
+  vim.ui.select(M.MENU, {
+    prompt = ("Score %d; what next?"):format(a.meta.score or 0),
+    format_item = function(item)
+      return item[1]
+    end,
+  }, function(item)
+    if item then
+      M[item[2]]()
+    end
+  end)
+end
+
 -- (solving and post-submit actions follow)
 
 return M
