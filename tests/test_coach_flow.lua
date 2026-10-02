@@ -277,7 +277,7 @@ T.run("coach flow", function()
   T.wait(10000, function()
     return iv.meta.status == "submitted"
   end)
-  T.eq(iv.meta.tests, { passed = 0, failed = 1, total = 1 }, "crash counts as failing")
+  T.eq(iv.meta.tests, { passed = 0, failed = 3, total = 3 }, "crash fails every test setup promised")
   T.eq(iv.meta.score, 100 - 40 + 10, "full correctness penalty")
   coach.current = a
 

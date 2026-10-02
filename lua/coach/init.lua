@@ -96,6 +96,10 @@ local function need(...)
     notify("no active attempt; use :Coach new, :Coach gen or :Coach resume", vim.log.levels.WARN)
     return
   end
+  if a.submitting then
+    notify("tests are running for your submit; wait a moment", vim.log.levels.WARN)
+    return
+  end
   if vim.tbl_contains({ ... }, a.meta.status) then
     return a
   end
@@ -173,6 +177,7 @@ local function prepare(a, input)
         ui.set_file(sol, s.starter)
       end
       a.meta.title, a.meta.difficulty = s.title, s.difficulty
+      a.meta.visible_count, a.meta.hidden_count = s.visible_count, s.hidden_count
       begin(a)
       if a.meta.mode == "interview" then
         notify(
@@ -254,11 +259,23 @@ function M.gen(opts)
 end
 
 function M.resume()
+  local cur = M.current
+  if cur and cur.clock then
+    timer.stop(cur.clock) -- bank its time before reading attempts from disk
+    save(cur)
+  end
   local a = attempt.latest_unfinished(M.config.root)
   if not a then
     return notify("no unfinished attempt to resume", vim.log.levels.WARN)
   end
-  open(a)
+  if cur and a.dir == cur.dir then
+    a = cur -- keep the live attempt: in-flight callbacks write to this table
+  end
+  if a.ui and vim.api.nvim_tabpage_is_valid(a.ui.tab) then
+    vim.api.nvim_set_current_tabpage(a.ui.tab)
+  else
+    open(a)
+  end
   if a.meta.status == "solving" then
     a.clock = timer.new(a.meta.elapsed)
     timer.start(a.clock)
@@ -404,6 +421,20 @@ local function score_text(s, a)
   }, "\n")
 end
 
+--- Test counts for scoring, or nil when there is no runner. A run cut short (timeout, crash,
+--- compile error) counts every test that never reported as failed.
+local function tally(a, r)
+  if not r.runnable then
+    return nil
+  end
+  local expected = (a.meta.visible_count or 0) + (a.meta.hidden_count or 0)
+  if not r.error and (r.code == 0 or r.total >= expected) then
+    return { passed = r.passed, failed = r.failed, total = r.total }
+  end
+  local total = math.max(r.total, expected, r.passed + 1)
+  return { passed = r.passed, failed = total - r.passed, total = total }
+end
+
 function M.submit()
   local a = need("solving", "submitted")
   if not a then
@@ -414,12 +445,11 @@ function M.submit()
   if first then
     timer.stop(a.clock)
   end
+  a.submitting = true
   runner.run(a.dir, langs.get(a.meta.lang), "all", function(r)
+    a.submitting = nil
     a.meta.last_run = runner.report(r)
-    -- a runner that ran but produced no results (syntax error, timeout) counts as one failed test
-    local tests = r.runnable
-        and { passed = r.passed, failed = r.total > 0 and r.failed or 1, total = math.max(r.total, 1) }
-      or nil
+    local tests = tally(a, r)
     if not first then
       table.insert(a.meta.revisions, { tests = tests, at = os.date("%Y-%m-%d %H:%M") })
       save(a)

@@ -67,11 +67,16 @@ function M.note(a, title, body)
   vim.api.nvim_buf_set_lines(buf, empty and 0 or -1, -1, false, lines)
   write(buf)
   local win = a.ui and a.ui.notes_win
-  if win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
+  local shown = win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf
+  if shown then
     vim.api.nvim_win_set_cursor(win, { empty and 1 or count + 1, 0 })
     vim.api.nvim_win_call(win, function()
       vim.cmd("normal! zt")
     end)
+  end
+  if not shown or vim.api.nvim_win_get_tabpage(win) ~= vim.api.nvim_get_current_tabpage() then
+    -- the notes window is closed or in another tab: show the reply anyway
+    vim.notify(("Coach: %s\n\n%s"):format(title, vim.trim(body or "")), vim.log.levels.INFO)
   end
 end
 
