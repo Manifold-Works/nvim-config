@@ -38,6 +38,7 @@ return {
         { "<leader>b", group = "buffer" },
         { "<leader>c", group = "code" },
         { "<leader>f", group = "find" },
+        { "<leader>p", group = "practice" },
         { "<leader>g", group = "git" },
         { "<leader>h", group = "hunk" },
         { "<leader>q", group = "quit/session" },
