@@ -281,5 +281,46 @@ T.run("coach flow", function()
   T.eq(iv.meta.score, 100 - 40 + 10, "full correctness penalty")
   coach.current = a
 
+  -- after submit
+  coach.improve()
+  T.wait(2000, function()
+    return a.meta.improve_level == 1
+  end)
+  T.ok(vim.startswith(calls[#calls].prompt, "[improve 1]"), "improvement ladder starts at 1")
+  T.ok(table.concat(lines(attempt.path(a, "notes")), "\n"):find("## Improvement hint 1", 1, true), "in notes")
+  T.eq(a.meta.score, 82, "improvement hints are free")
+
+  replies.solutions = { text = "# Solutions\n\n## Hash map" }
+  coach.solutions()
+  T.wait(2000, function()
+    return vim.fn.filereadable(attempt.path(a, "solutions")) == 1
+  end)
+  T.eq(lines(attempt.path(a, "solutions")), { "# Solutions", "", "## Hash map" }, "solutions.md written")
+  T.ok(
+    vim.endswith(vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(a.ui.problem_win)), "/solutions.md"),
+    "and shown"
+  )
+
+  coach.review()
+  T.wait(2000, function()
+    return table.concat(lines(attempt.path(a, "notes")), "\n"):find("## Review", 1, true) ~= nil
+  end)
+  T.ok(vim.startswith(calls[#calls].prompt, "[review]\n"), "practice review tag")
+  coach.current = iv
+  coach.review()
+  T.wait(2000, function()
+    return table.concat(lines(attempt.path(iv, "notes")), "\n"):find("## Interview feedback", 1, true) ~= nil
+  end)
+  T.ok(vim.startswith(calls[#calls].prompt, "[review interview]"), "interview review tag")
+  coach.current = a
+
+  T.eq(coach.discuss_cmd(a), "ClaudeCode --resume " .. a.meta.session_id, "discuss resumes the attempt's session")
+  coach.current = g -- still solving
+  coach.discuss()
+  T.ok(last_note():find("submit first", 1, true), "no discussing before submit")
+  coach.improve()
+  T.ok(last_note():find("submit first", 1, true), "no improvement hints before submit")
+  coach.current = a
+
   -- (end of flow sections)
 end)

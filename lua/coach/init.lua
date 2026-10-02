@@ -462,6 +462,59 @@ function M.menu()
   end)
 end
 
+function M.improve()
+  local a = need("submitted")
+  if not a then
+    return
+  end
+  local level = math.min(a.meta.improve_level + 1, 3)
+  ask_claude(a, prompts.improve(level, context(a)), function(text)
+    a.meta.improve_level = level
+    save(a)
+    ui.note(a, ("Improvement hint %d"):format(level), text)
+  end)
+end
+
+function M.solutions()
+  local a = need("submitted")
+  if not a then
+    return
+  end
+  ask_claude(a, prompts.solutions(context(a)), function(text)
+    local path = attempt.path(a, "solutions")
+    ui.set_file(path, text)
+    ui.open_side(a, path)
+    notify("solutions are in solutions.md (left); :b# goes back to the problem")
+  end)
+end
+
+function M.review()
+  local a = need("submitted")
+  if not a then
+    return
+  end
+  local interview = a.meta.mode == "interview"
+  ask_claude(a, prompts.review(context(a), interview), function(text)
+    ui.note(a, interview and "Interview feedback" or "Review", text)
+  end)
+end
+
+function M.discuss_cmd(a)
+  return "ClaudeCode --resume " .. a.meta.session_id
+end
+
+--- Continue the attempt's Claude session in the claudecode.nvim terminal (with tools, as usual).
+function M.discuss()
+  local a = need("submitted")
+  if not a then
+    return
+  end
+  if vim.fn.exists(":ClaudeCode") ~= 2 then
+    return notify("claudecode.nvim is not available", vim.log.levels.ERROR)
+  end
+  vim.cmd(M.discuss_cmd(a))
+end
+
 -- (solving and post-submit actions follow)
 
 return M
